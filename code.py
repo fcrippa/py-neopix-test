@@ -1,24 +1,27 @@
 # SPDX-FileCopyrightText: 2021 ladyada for Adafruit Industries
 # SPDX-License-Identifier: MIT
 
-# Simple test for NeoPixels on Raspberry Pi using GPIO
+# Simple test for NeoPixels on Raspberry Pi
 import time
 
-from rpi_ws281x import PixelStrip, Color
+import board
 
-# LED strip configuration:
-LED_COUNT = 30          # Number of LED pixels.
-LED_PIN = 18            # GPIO pin connected to the pixels (18 uses PWM!).
-LED_FREQ_HZ = 800000    # LED signal frequency in hertz (usually 800khz)
-LED_DMA = 10            # DMA channel to use for generating signal (try 10)
-LED_BRIGHTNESS = 64     # Set to 0 for darkest and 255 for brightest (0.2 * 255 ≈ 51, using 64)
-LED_INVERT = False      # True to invert the signal (when using NPN transistor level shift)
-LED_CHANNEL = 0         # set to '1' for GPIOs 13, 19, 41, 45 or 53
+import neopixel
 
-# Create PixelStrip object with appropriate configuration.
-strip = PixelStrip(LED_COUNT, LED_PIN, LED_FREQ_HZ, LED_DMA, LED_INVERT, LED_BRIGHTNESS, LED_CHANNEL)
-# Intialize the library (must be called once before other functions).
-strip.begin()
+# Choose an open pin connected to the Data In of the NeoPixel strip, i.e. board.D18
+# NeoPixels must be connected to D10, D12, D18 or D21 to work.
+pixel_pin = board.D18
+
+# The number of NeoPixels
+num_pixels = 30
+
+# The order of the pixel colors - RGB or GRB. Some NeoPixels have red and green reversed!
+# For RGBW NeoPixels, simply change the ORDER to RGBW or GRBW.
+ORDER = neopixel.GRB
+
+pixels = neopixel.NeoPixel(
+    pixel_pin, num_pixels, brightness=0.2, auto_write=False, pixel_order=ORDER
+)
 
 
 def wheel(pos):
@@ -40,35 +43,38 @@ def wheel(pos):
         r = 0
         g = int(pos * 3)
         b = int(255 - pos * 3)
-    return (r, g, b)
+    return (r, g, b) if ORDER in {neopixel.RGB, neopixel.GRB} else (r, g, b, 0)
 
 
 def rainbow_cycle(wait):
     for j in range(255):
-        for i in range(strip.numPixels()):
-            pixel_index = (i * 256 // strip.numPixels()) + j
-            strip.setPixelColor(i, Color(*wheel(pixel_index & 255)))
-        strip.show()
+        for i in range(num_pixels):
+            pixel_index = (i * 256 // num_pixels) + j
+            pixels[i] = wheel(pixel_index & 255)
+        pixels.show()
         time.sleep(wait)
 
 
 while True:
-    # Set all pixels to red
-    for i in range(strip.numPixels()):
-        strip.setPixelColor(i, Color(255, 0, 0))
-    strip.show()
+    # Comment this line out if you have RGBW/GRBW NeoPixels
+    pixels.fill((255, 0, 0))
+    # Uncomment this line if you have RGBW/GRBW NeoPixels
+    # pixels.fill((255, 0, 0, 0))
+    pixels.show()
     time.sleep(1)
 
-    # Set all pixels to green
-    for i in range(strip.numPixels()):
-        strip.setPixelColor(i, Color(0, 255, 0))
-    strip.show()
+    # Comment this line out if you have RGBW/GRBW NeoPixels
+    pixels.fill((0, 255, 0))
+    # Uncomment this line if you have RGBW/GRBW NeoPixels
+    # pixels.fill((0, 255, 0, 0))
+    pixels.show()
     time.sleep(1)
 
-    # Set all pixels to blue
-    for i in range(strip.numPixels()):
-        strip.setPixelColor(i, Color(0, 0, 255))
-    strip.show()
+    # Comment this line out if you have RGBW/GRBW NeoPixels
+    pixels.fill((0, 0, 255))
+    # Uncomment this line if you have RGBW/GRBW NeoPixels
+    # pixels.fill((0, 0, 255, 0))
+    pixels.show()
     time.sleep(1)
 
     rainbow_cycle(0.001)  # rainbow cycle with 1ms delay per step
